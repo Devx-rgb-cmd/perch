@@ -66,6 +66,7 @@ func send(m jm) {
 func main() {
 	test := flag.String("test", "", "run the self-test and write results to this folder")
 	windowed := flag.Bool("window", false, "open in a window")
+	flag.StringVar(&carry, "chat", "", "open and carry on with the Claude Code chat that has this number")
 	flag.Parse()
 	testing = *test
 	class := "PerchWindow"
@@ -149,6 +150,10 @@ func message(s string) {
 		go look.Watch("perch", func(s string) { newLook(s); sendPicture(false) })
 		if testing == "" {
 			go keepChats()
+		}
+		if carry != "" {
+			go carryOn(carry)
+			carry = ""
 		}
 		go feed()
 		go feedWins()

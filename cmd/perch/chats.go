@@ -433,6 +433,19 @@ func sendChat(id string, before int) {
 	send(jm{"t": "chat", "chat": c, "lines": l, "from": from, "more": before > 0, "open": time.Since(c.End) < 3*time.Minute && !c.Only})
 }
 
+var carry string // a chat to carry on with as soon as Perch opens
+
+func carryOn(id string) {
+	chats.load()
+	c, _, _ := chats.read(id, 0)
+	if c == nil {
+		send(jm{"t": "say", "s": "That chat isn't on this computer."})
+		return
+	}
+	send(claudeInfo())
+	send(jm{"t": "carry", "chat": c})
+}
+
 func resumeClaude(id, mode string, cols, rows int) {
 	err := func() error {
 		if running() != nil {
