@@ -94,7 +94,9 @@ To test, run each one with `--test some-folder`. A window opens, checks itself, 
 
 | Folder | What's in it |
 | --- | --- |
-| `cmd/skimmer` | The browser and its AI connector |
+| `cmd/skimmer` | The browser |
+| `mcp` | The AI connector |
+| `cmd/skimmer-mcp` | The AI connector alone, so directories can read the tool list on Linux. The browser itself needs Windows |
 | `cmd/perch` | The home screen |
 | `ui` | The pages both are drawn with |
 | `look` | Saves how each program looks |

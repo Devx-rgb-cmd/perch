@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"perch/look"
+	"perch/mcp"
 	"perch/ui"
 	"perch/win"
 	"perch/wv"
@@ -114,12 +115,12 @@ var trackers = []string{"*://*.doubleclick.net/*", "*://*.googlesyndication.com/
 var heavy = []string{"*.png*", "*.jpg*", "*.jpeg*", "*.gif*", "*.webp*", "*.avif*", "*.mp4*", "*.webm*", "*.m3u8*", "*.woff*", "*.ttf*", "*.otf*", "*.mp3*"}
 
 func main() {
-	mcp := flag.Bool("mcp", false, "speak the Model Context Protocol on stdin and stdout, for AI apps")
+	connect := flag.Bool("mcp", false, "speak the Model Context Protocol on stdin and stdout, for AI apps")
 	test := flag.String("test", "", "run the self-test and write results to this folder")
 	flag.Parse()
 	testing = *test
-	if *mcp {
-		serveMCP()
+	if *connect {
+		mcp.Serve(os.Stdin, os.Stdout, testing != "")
 		return
 	}
 	arg := flag.Arg(0)
