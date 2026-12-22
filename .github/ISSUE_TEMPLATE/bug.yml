@@ -1,0 +1,23 @@
+name: Something is broken
+description: Tell us what went wrong in Perch and Skimmer
+labels: bug
+body:
+  - type: markdown
+    attributes:
+      value: "This page is public. Please hide names, addresses and open tabs you would not want public."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+  - type: input
+    id: where
+    attributes:
+      label: Windows version, and the Skimmer or Perch version
+    validations:
+      required: true
