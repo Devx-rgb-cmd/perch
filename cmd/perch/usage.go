@@ -34,10 +34,10 @@ type Usage struct {
 	Files  int      `json:"files"`
 	From   []string `json:"from"`
 	Days   []Named  `json:"days"`
-	Models []Named  `json:"models"`
+	Models []Named  `json:"models"` // the last 30 days, as in Days
 	Total  int64    `json:"total"`
 	Today  Named    `json:"today"`
-	Week   Named    `json:"week"`
+	Week   Named    `json:"week"`   // today and the six days before
 	Recent Named    `json:"recent"` // the last five hours
 }
 
@@ -200,6 +200,7 @@ func readUsage() Usage {
 	days, mods := map[string]*Named{}, map[string]*Named{}
 	now := time.Now()
 	today := now.Format("2006-01-02")
+	week, month := now.AddDate(0, 0, -6).Format("2006-01-02"), now.AddDate(0, 0, -29).Format("2006-01-02")
 	put := func(m map[string]*Named, k string, t Tok) {
 		if m[k] == nil {
 			m[k] = &Named{Name: k}
@@ -210,13 +211,15 @@ func readUsage() Usage {
 	for _, r := range best {
 		d := r.at.Format("2006-01-02")
 		put(days, d, r.tok)
-		put(mods, r.model, r.tok)
+		if d >= month {
+			put(mods, r.model, r.tok)
+		}
 		u.Total += r.tok.all()
 		if d == today {
 			u.Today.add(r.tok)
 			u.Today.N++
 		}
-		if now.Sub(r.at) < 7*24*time.Hour {
+		if d >= week {
 			u.Week.add(r.tok)
 			u.Week.N++
 		}

@@ -169,9 +169,10 @@ func when(p string) time.Time {
 }
 
 type claudePick struct {
-	Dir  string   `json:"dir"`
-	Mode string   `json:"mode"`
-	Dirs []string `json:"dirs"` // folders picked by hand
+	Dir    string   `json:"dir"`
+	Mode   string   `json:"mode"`
+	Dirs   []string `json:"dirs"`   // folders picked by hand
+	NoKeep bool     `json:"noKeep"` // the person doesn't want copies of chats
 }
 
 func pickPath() string { return filepath.Join(dataDir(), "claude.json") }
@@ -229,8 +230,11 @@ func running() *term { ccL.Lock(); defer ccL.Unlock(); return cc }
 
 func q(s string) string { return syscall.EscapeArg(s) }
 
-func claudeLine(exe, mode string, again bool) (string, error) {
+func claudeLine(exe, mode, more string) (string, error) {
 	conf := filepath.Join(dataDir(), "skimmer-for-claude.json")
+	if testing != "" {
+		conf = filepath.Join(testing, "skimmer-for-claude.json")
+	}
 	b, _ := json.MarshalIndent(jm{"mcpServers": jm{"skimmer": jm{"command": here("Skimmer.exe"), "args": []string{"--mcp"}}}}, "", "  ")
 	if err := os.WriteFile(conf, b, 0o600); err != nil {
 		return "", err
@@ -239,8 +243,8 @@ func claudeLine(exe, mode string, again bool) (string, error) {
 	if modes[mode] {
 		l += " --permission-mode " + mode
 	}
-	if again {
-		l += " --continue"
+	if more != "" {
+		l += " " + more
 	}
 	if strings.EqualFold(filepath.Ext(exe), ".cmd") {
 		l = `cmd.exe /d /s /c "` + l + `"`
@@ -264,7 +268,11 @@ func startClaude(dir, mode string, again bool, cols, rows int) {
 	c := loadPick()
 	c.Dir, c.Mode = dir, mode
 	savePick(c)
-	l, err := claudeLine(exe, mode, again)
+	more := ""
+	if again {
+		more = "--continue"
+	}
+	l, err := claudeLine(exe, mode, more)
 	if err == nil {
 		err = runInPage(l, dir, cols, rows)
 	}

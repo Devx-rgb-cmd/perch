@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"perch/look"
 	"perch/ui"
 	"perch/win"
 	"perch/wv"
@@ -124,6 +125,10 @@ func main() {
 	}
 	app = &App{st: loadStore(), top: 86, asks: map[int]chan string{}, born: time.Now(), speed: map[string]int64{}}
 	win.Init(name)
+	look.Dir = dataDir()
+	if testing != "" {
+		look.Dir = testing
+	}
 	a := app
 	a.w = win.New(name, "Skimmer", 1320, 860)
 	a.w.MinW, a.w.MinH = 620, 420
@@ -176,7 +181,7 @@ func main() {
 			v.OnMessage(a.message)
 			v.Accel = a.key
 			v.Show(true)
-			v.HTML(ui.Skimmer())
+			v.HTML(ui.Skimmer(look.Load("skimmer")))
 			a.layout()
 		})
 	}); err != nil {
@@ -685,6 +690,18 @@ func (a *App) message(s string) {
 	case "ready":
 		a.ready = true
 		a.speed["window ready"] = time.Since(a.born).Milliseconds()
+		a.shell.Zoom(look.Size("skimmer"))
+		if s := look.Picture("skimmer"); s != "" {
+			a.shell.Send(jm{"t": "lookpic", "src": s})
+		}
+		go look.Watch("skimmer", func(s string) {
+			src := look.Picture("skimmer")
+			win.Do(func() {
+				a.shell.Send(jm{"t": "look", "look": json.RawMessage(s)})
+				a.shell.Send(jm{"t": "lookpic", "src": src})
+				a.shell.Zoom(look.Size("skimmer"))
+			})
+		})
 		if len(a.tabs) == 0 {
 			if testing == "" {
 				for _, u := range a.st.Open {
@@ -717,7 +734,33 @@ func (a *App) message(s string) {
 		a.state()
 		a.shell.Focus()
 		a.shell.Send(jm{"t": "focus"})
-	case "history", "bookmarks":
+	case "setlook":
+		look.Save("skimmer", m.S)
+		a.shell.Zoom(look.Size("skimmer"))
+	case "lookboth":
+		look.Copy("skimmer", "perch")
+	case "lookpic":
+		win.Do(func() {
+			f := win.PickFile(a.w.H, "Pick a background picture", "Pictures", "*.jpg;*.jpeg;*.png;*.webp;*.gif", "All files", "*.*")
+			if f == "" {
+				return
+			}
+			go func() {
+				r := jm{"t": "lookpic", "picked": true}
+				if err := look.SetPicture("skimmer", f); err != nil {
+					r = jm{"t": "lookbad", "s": err.Error()}
+				} else {
+					r["src"] = look.Picture("skimmer")
+				}
+				win.Do(func() { a.shell.Send(r) })
+			}()
+		})
+	case "fonts":
+		go func() {
+			l := win.Fonts()
+			win.Do(func() { a.shell.Send(jm{"t": "fonts", "list": l}) })
+		}()
+	case "history", "bookmarks", "look":
 		if a.cover == m.T {
 			a.cover = ""
 		} else {
@@ -746,7 +789,7 @@ func (a *App) message(s string) {
 		win.Do(func() { // the file picker keeps the window running while it's open, so it can't start inside a message
 			path := ""
 			if m.S == "file" {
-				path = pickFile(a.w.H)
+				path = win.PickFile(a.w.H, "Pick a bookmarks file", "Bookmarks exported from a browser", "*.html;*.htm;*.json", "All files", "*.*")
 			} else if m.ID >= 0 && m.ID < len(a.froms) {
 				path = a.froms[m.ID].path
 			}

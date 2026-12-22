@@ -58,8 +58,9 @@ These lower the risk but don't remove it. A web page can still try to trick an A
 ![Perch's home screen](docs/perch-home.png)
 
 - **Home:** your apps and games, open windows to switch between, and how busy the computer is.
+- **Chats:** every Claude Code chat on this computer. Search what was said, read it, or carry on where you left off. Claude Code clears old chats after a while, so Perch keeps its own copies. You can turn that off.
 - **Search:** start typing to open any app, window or page, or to search the web.
-- **Usage:** tokens used by Claude Code, OpenCode and your local AI, counted from the logs they keep on your computer.
+- **Usage:** tokens used by Claude Code, OpenCode and your local AI, counted from the logs they keep on your computer. New tokens and re-read ones are shown apart.
 - **Activity:** every page an AI opened, read or clicked in Skimmer.
 - **Claude Code:** the real thing in a built-in terminal, plus a screenshot gallery and pages to browse, install and manage plugins.
 - **Local AI:** chat with a model running in [Ollama](https://ollama.com). It can look things up with Skimmer.
@@ -68,9 +69,15 @@ These lower the risk but don't remove it. A web page can still try to trick an A
 
 Claude Code and Ollama are optional. Everything else works without them.
 
+## Make it yours
+
+![Three themes, and the Customize page](docs/customize.png)
+
+Both programs have a **Customize** page. Pick a theme or your own colors, any font on your computer, the text size, waves, a plain color or your own picture behind it, square or round corners, and what shows on the first screen. Copy your look as a short code to share it, or use the same look in both.
+
 ## Where your things are kept
 
-Everything is in `%LOCALAPPDATA%\Perch`: settings, history, bookmarks, notes, the AI activity log and sign-ins. Delete that folder to start fresh. Skimmer talks to the sites you visit and the search engine you choose, and the Edge engine inside it has its own connections to Microsoft, for things like SmartScreen.
+Everything is in `%LOCALAPPDATA%\Perch`: settings, history, bookmarks, notes, copies of your Claude Code chats, the AI activity log and sign-ins. Delete that folder to start fresh. Skimmer talks to the sites you visit and the search engine you choose, and the Edge engine inside it has its own connections to Microsoft, for things like SmartScreen.
 
 ## Build it
 
@@ -88,6 +95,7 @@ To test, run each one with `--test some-folder`. A window opens, checks itself, 
 | `cmd/skimmer` | The browser and its AI connector |
 | `cmd/perch` | The home screen |
 | `ui` | The pages both are drawn with |
+| `look` | Saves how each program looks |
 | `wv`, `win` | Thin layers over WebView2 and Windows |
 | `link` | How programs talk to Skimmer |
 

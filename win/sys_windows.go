@@ -22,6 +22,9 @@ type Stats struct {
 	DiskFree uint64  `json:"diskFree"`
 	Battery  int     `json:"battery"` // -1 when there is none
 	Plugged  bool    `json:"plugged"`
+	Charging bool    `json:"charging"`
+	DiskAll  uint64  `json:"diskAll"`
+	Drive    string  `json:"drive"`
 	Down, Up float64
 }
 
@@ -50,14 +53,14 @@ func ReadStats() Stats {
 	var free, all, tot uint64
 	root, _ := windows.UTF16PtrFromString(os.Getenv("SystemDrive") + `\`)
 	if windows.GetDiskFreeSpaceEx(root, &free, &all, &tot) == nil && all > 0 {
-		s.Disk, s.DiskFree = 100*float64(all-free)/float64(all), free
+		s.Disk, s.DiskFree, s.DiskAll, s.Drive = 100*float64(all-free)/float64(all), free, all, os.Getenv("SystemDrive")
 	}
 	var b struct {
 		AC, Flag, Pct, Saver byte
 		Life, Full           uint32
 	}
 	kernel.NewProc("GetSystemPowerStatus").Call(uintptr(unsafe.Pointer(&b)))
-	s.Battery, s.Plugged = int(b.Pct), b.AC == 1
+	s.Battery, s.Plugged, s.Charging = int(b.Pct), b.AC == 1, b.Flag != 255 && b.Flag&8 != 0
 	if b.Pct > 100 || b.Flag&128 != 0 {
 		s.Battery = -1
 	}

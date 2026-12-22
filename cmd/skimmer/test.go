@@ -173,19 +173,21 @@ func selfTest() {
 	shot("skimmer-4-ask")
 	mem("a real page open")
 	on(func() { app.shell.Send(jm{"t": "unask", "id": 999}); app.shell.Send(jm{"t": "panel"}) })
-	var good bool
-	d1 := make(chan struct{})
-	on(func() {
-		n := app.active
-		app.message(`{"t":"new"}`)
-		n.v.Show(false)
-		n.v.Sleep(func(g bool) { good = g; close(d1) })
-	})
-	select {
-	case <-d1:
-	case <-time.After(4 * time.Second):
+	var sleeper *Tab
+	on(func() { sleeper = app.active; app.message(`{"t":"new"}`); sleeper.v.Show(false) })
+	good, tries := false, 0
+	for ; !good && tries < 6; tries++ { // Windows can say no while it's busy, and the app asks again later too
+		d := make(chan bool, 1)
+		on(func() { sleeper.v.Sleep(func(g bool) { d <- g }) })
+		select {
+		case good = <-d:
+		case <-time.After(2 * time.Second):
+		}
+		if !good {
+			time.Sleep(500 * time.Millisecond)
+		}
 	}
-	check("puts a page to sleep", good, "")
+	check("puts a page to sleep", good, fmt.Sprintf("asked %d times", tries))
 	time.Sleep(2 * time.Second)
 	mem("that page asleep")
 
@@ -270,6 +272,32 @@ func selfTest() {
 	on(func() { app.message(`{"t":"unmark","s":"https://tides.example/"}`) })
 	_, n3 := app.st.saved("tides", 0)
 	check("removes a bookmark", n3 == 0, "")
+	on(func() {
+		app.message(`{"t":"look"}`)
+		app.shell.Send(jm{"t": "look", "look": json.RawMessage(`{"c":{"bg":"#141c15","water":"#2f4d35","panel":"#1d2a1f","text":"#e3eee0","accent":"#e0a13c"},"font":"Georgia","title":"Hello there"}`)})
+	})
+	shot("skimmer-7-customize")
+	saw := make(chan string, 1)
+	on(func() {
+		app.shell.Run(`getComputedStyle(document.documentElement).getPropertyValue("--page").trim()+getComputedStyle(document.body).fontFamily+document.querySelectorAll("#lk select option").length`, func(s string, _ error) { saw <- s })
+	})
+	got7 := <-saw
+	check("can be customized", strings.Contains(got7, "#141c15") && strings.Contains(got7, "Georgia") && app.cover == "look", got7)
+	on(func() {
+		app.message(`{"t":"new"}`)
+		app.message(`{"t":"setlook","s":"{\"size\":125}"}`)
+		app.shell.Send(jm{"t": "look", "look": json.RawMessage(`{"size":125}`)})
+	})
+	shot("skimmer-7-bigger")
+	top := 0.0
+	on(func() {
+		top = app.top
+		app.message(`{"t":"setlook","s":"{}"}`)
+		app.shell.Send(jm{"t": "look", "look": json.RawMessage(`{}`)})
+		app.close(app.active)
+	})
+	time.Sleep(300 * time.Millisecond)
+	check("keeps pages lined up at a bigger text size", top > 107 && top < 108 && app.top == 86, fmt.Sprint(top, " then ", app.top))
 	open := false
 	on(func() { app.pick(app.find(id)); open = app.cover != "" })
 	check("picking a tab leaves history", !open, "")

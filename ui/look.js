@@ -1,0 +1,53 @@
+// How the app looks. Both apps share this. Everything is checked before use, because a look can be pasted in from someone else.
+const Look=(()=>{
+const root=document.documentElement,E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))},lum=h=>{const[r,g,b]=rgb(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b},con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)},on=b=>con('#ffffff',b)>=con('#10242c',b)?'#ffffff':'#10242c';
+// A theme is five colours, and the rest are worked out from them: background, water, panels, text, highlight.
+const KEYS=['bg','water','panel','text','accent'],NAMES=['Background','Water','Panels','Text','Highlight'];
+const DAY=['#d5e4ea','#2f6b7c','#f5f9f9','#12303b','#cf421a'],NIGHT=['#0a202a','#1d5666','#12303b','#e2eff1','#ff7a4d'];
+const THEMES=[['Tide',null],['Night',NIGHT],['Paper',['#efe9dc','#75664a','#fbf8f1','#2e2a22','#a8431f']],['Forest',['#dfe8d8','#3d6b4a','#f6f9f2','#1d3324','#b3541e']],['Sunset',['#ffd9c2','#a83f5b','#fff4ec','#43202c','#c93a2b']],['Candy',['#fbd7ea','#8d4fc4','#fff5fb','#3d1d4d','#c81e78']],['Slate',['#dcdfe4','#4a5568','#f7f8fa','#1c2330','#2f62d9']],['Midnight',['#0b0d1c','#2b2f77','#161a33','#e6e8ff','#8f8bff']],['Moss',['#141c15','#2f4d35','#1d2a1f','#e3eee0','#e0a13c']],['Ember',['#1a100d','#5e2616','#291813','#f7e7df','#ff7043']],['Terminal',['#060a07','#0d3b1c','#0c130e','#b9f5c6','#37e06a']],['Black',['#000000','#1c1c1c','#101010','#f2f2f2','#ffffff']]];
+let O={},A,fonts=null,open=null,pic='',st;
+const num=(v,a,b,d)=>typeof v==='number'&&v>=a&&v<=b?v:d,one=(v,l)=>l.includes(v)?v:l[0];
+function clean(o){o=o&&typeof o==='object'?o:{};const c=o.c&&KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(o.c[k]))?Object.fromEntries(KEYS.map(k=>[k,o.c[k].toLowerCase()])):null;
+ return{v:1,c,mode:one(o.mode,['auto','light','dark']),font:typeof o.font==='string'&&/^[\p{L}\p{N} ._&'+-]{1,60}$/u.test(o.font)?o.font:'',size:Math.round(num(o.size,70,160,100)),bg:one(o.bg,['waves','plain','picture']),dim:num(o.dim,0,90,35),round:num(o.round,0,2,1),still:o.still===true,clock:one(o.clock,['auto','12','24']),title:typeof o.title==='string'?o.title.slice(0,80):'',hide:Array.isArray(o.hide)?A.parts.map(p=>p[0]).filter(p=>o.hide.includes(p)):[],pic:num(o.pic,0,1e15,0)}}
+const dark=()=>O.c?lum(O.c.panel)<.2:O.mode==='dark'||O.mode==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches;
+const now=()=>O.c||Object.fromEntries(KEYS.map((k,i)=>[k,(dark()?NIGHT:DAY)[i]]));
+function vars(c){const{bg,water,panel,text,accent}=c,d=lum(panel)<.2,bar=con(water,panel)>=2.2?water:mix(water,text,.55),field=d?mix(panel,'#000000',.22):mix(panel,'#ffffff',.7),clear=(a,b,t,...on)=>{while(t>0&&on.some(o=>con(mix(a,b,t),o)<4.6))t-=.02;return mix(a,b,Math.max(0,t))},soft=clear(text,panel,.3,panel,bg),line=mix(text,panel,.78),foam=on(water);
+ return A.name==='perch'?{sky:bg,sky2:mix(bg,panel,.55),ink:text,soft,sea:water,deep:mix(water,'#000000',.36),foam,fsoft:clear(foam,water,.24,water),beak:accent,onbeak:on(accent),sheet:panel,line,bar,field}:{strip:mix(bg,text,.07),tab:panel,page:bg,ink:text,soft:clear(text,bg,.28,panel,bg),line:mix(text,bg,.72),water:bar,deep:bar,sea:water,beak:accent,onbeak:on(accent),field}}
+let last=[];
+function apply(){root.dataset.m=dark()?'dark':'light';for(const k of last)root.style.removeProperty('--'+k);last=[];if(O.c)for(const[k,v]of Object.entries(vars(O.c))){root.style.setProperty('--'+k,v);last.push(k)}
+ root.style.setProperty('--r',O.round);root.style.setProperty('--dim',O.dim/100);if(O.font)root.style.setProperty('--font',`"${O.font}"`);else root.style.removeProperty('--font');
+ const b=document.body.classList;b.toggle('pic',O.bg==='picture'&&!!pic);b.toggle('plain',O.bg==='plain');b.toggle('still',O.still);
+ let s=document.getElementById('lkhide');if(!s){s=E('style');s.id='lkhide';document.head.append(s)}s.textContent=A.parts.filter(p=>O.hide.includes(p[0])).map(p=>p[2]+'{display:none!important}').join('');A.after?.(O)}
+function save(){clearTimeout(st);st=setTimeout(()=>post({t:'setlook',s:JSON.stringify(O)}),200)}
+function set(x,redraw=true){O=clean({...O,...x});apply();save();if(redraw)draw()}
+const same=(a,b)=>a&&b&&KEYS.every((k,i)=>a[k]===b[i]);
+function seg(v,l,f){const g=E('div','sg');for(const[k,n]of l){const b=E('button',v===k?'on':'',n);b.setAttribute('aria-pressed',v===k);b.onclick=()=>f(k);g.append(b)}return g}
+function lab(t,e,after){const l=E('label');after?l.append(e,E('span','',t)):l.append(E('span','',t),e);return l}
+const check=(t,v,f)=>{const i=E('input');i.type='checkbox';i.checked=v;i.onchange=()=>f(i.checked);return lab(t,i,true)};
+function weak(){const c=now();return con(c.text,c.panel)<4.5||con(c.text,c.bg)<4.5}
+function draw(){if(!open)return;const y=open.scrollTop,keep=document.activeElement?.dataset?.k,out=[],h=(t,p)=>{out.push(E('h2','',t));if(p)out.push(E('p','',p))},row=(...e)=>{const r=E('div','r');r.append(...e.filter(Boolean));out.push(r)};
+ h('Theme');const g=E('div','th');for(const[n,c]of THEMES){const x=c||DAY,b=E('button',(c?same(O.c,c):!O.c)?'on':''),i=E('i');i.style.background=x[0];i.style.setProperty('--w',x[1]);i.style.setProperty('--p',x[2]);i.style.setProperty('--a',x[4]);b.append(i,E('b','',n));b.onclick=()=>set({c:c?Object.fromEntries(KEYS.map((k,j)=>[k,c[j]])):null});g.append(b)}out.push(g);
+ if(!O.c){const r=E('div','r');r.style.marginTop='16px';r.append(E('span','','Tide follows'),seg(O.mode,[['auto','Windows'],['light','Always light'],['dark','Always dark']],mode=>set({mode})));out.push(r)}
+ h('Colors','Change any of them to make your own theme.');const c=now();row(...KEYS.map((k,i)=>{const e=E('input');e.type='color';e.value=c[k];e.dataset.k=k;e.oninput=()=>set({c:{...now(),[k]:e.value}},false);e.onchange=()=>draw();return lab(NAMES[i],e)}));
+ if(weak()){const w=E('div','warn'),b=E('button','bt','Fix the text color');w.append(E('span','','The text may be hard to read on these colors.'),b);b.onclick=()=>{const c=now(),best=['#ffffff','#10242c','#000000'].sort((a,b)=>Math.min(con(b,c.panel),con(b,c.bg))-Math.min(con(a,c.panel),con(a,c.bg)))[0];set({c:{...c,text:best}})};out.push(w)}
+ h('Text');const f=E('select');f.dataset.k='font';f.append(new Option('Familjen Grotesk (built in)',''));for(const n of new Set([...(O.font?[O.font]:[]),...(fonts||[])])){const o=new Option(n,n);o.style.fontFamily=`"${n}"`;f.append(o)}f.value=O.font;f.onchange=()=>set({font:f.value});
+ const z=E('input');z.type='range';z.min=80;z.max=140;z.step=5;z.value=O.size;z.dataset.k='size';const zt=E('span','',O.size+'%');z.oninput=()=>zt.textContent=z.value+'%';z.onchange=()=>set({size:+z.value});row(lab('Font',f),lab('Size',z),zt);
+ h('Background');const pb=E('button','bt',pic?'Change picture…':'Choose a picture…');pb.onclick=()=>post({t:'lookpic'});row(seg(O.bg,[['waves','Waves'],['plain','Plain'],['picture','Picture']],bg=>bg==='picture'&&!pic?post({t:'lookpic'}):set({bg})),pb);
+ if(O.bg==='picture'&&pic){const d=E('input');d.type='range';d.min=0;d.max=80;d.value=O.dim;d.dataset.k='dim';d.oninput=()=>set({dim:+d.value},false);const r=E('div','r');r.style.marginTop='12px';r.append(lab('Darken it so words stay readable',d));out.push(r)}
+ h('Shape and movement');row(lab('Corners',seg(O.round,[[0,'Square'],[1,'Normal'],[1.7,'Round']],round=>set({round}))),check('Animations',!O.still,v=>set({still:!v})));
+ h(A.partsTitle);row(...A.parts.map(p=>check(p[1],!O.hide.includes(p[0]),v=>set({hide:v?O.hide.filter(x=>x!==p[0]):[...O.hide,p[0]]}))));
+ if(A.name==='perch'){const r=E('div','r');r.style.marginTop='14px';r.append(lab('Clock',seg(O.clock,[['auto','Same as Windows'],['12','12-hour'],['24','24-hour']],clock=>set({clock}))));out.push(r)}else{const t=E('input');t.type='text';t.maxLength=80;t.placeholder='Where to?';t.value=O.title;t.dataset.k='title';t.oninput=()=>set({title:t.value},false);const r=E('div','r');r.style.marginTop='14px';r.append(lab('Words on a new tab',t));out.push(r)}
+ h('Share or reset','A look code holds your settings except the picture. Send it to a friend, or paste one of theirs.');const code=E('input');code.type='text';code.placeholder='Paste a look code';code.dataset.k='code';code.onkeydown=e=>{if(e.key==='Enter')use.click()};
+ const cp=E('button','bt','Copy my look code');cp.onclick=async()=>{const{pic:_,...x}=O;if(x.bg==='picture')x.bg='waves';await copyText('look1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(x)))));cp.textContent='Copied'};
+ const use=E('button','bt','Use this code');use.onclick=()=>{try{const s=code.value.trim();if(!s.startsWith('look1:'))throw 0;const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(6)),c=>c.charCodeAt(0))));if(!x||typeof x!=='object')throw 0;O=clean({...x,bg:x.bg==='picture'?'waves':x.bg});apply();save();draw()}catch{code.value='';code.placeholder="That code didn't work"}};
+ const both=E('button','bt',`Use this look in ${A.other} too`);both.onclick=()=>{clearTimeout(st);post({t:'setlook',s:JSON.stringify(O)});post({t:'lookboth'});both.textContent=`${A.other} has it too`};
+ const no=E('button','bt','Start over');no.onclick=()=>{if(no.textContent==='Start over'){no.textContent='Really reset everything?';return}O=clean({});apply();save();draw()};row(cp,code,use);{const r=E('div','r');r.style.marginTop='12px';r.append(both,no);out.push(r)}
+ open.classList.add('looks');open.replaceChildren(...out);open.scrollTop=y;if(keep)open.querySelector(`[data-k="${keep}"]`)?.focus({preventScroll:true})}
+async function copyText(s){try{await navigator.clipboard.writeText(s)}catch{const a=E('textarea');a.value=s;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
+return{start(a,o){A=a;O=clean(o);apply();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{apply();draw()})},get:()=>O,
+ open(e){open=e;if(!fonts)post({t:'fonts'});draw()},shut(){open=null},fonts(l){fonts=l||[];draw()},change(o){O=clean(o);apply();draw()},
+ picture(src,picked){if(pic)URL.revokeObjectURL(pic);pic='';if(src){const[h,b]=src.split(',');pic=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:h.slice(5).split(';')[0]}))}root.style.setProperty('--pic',pic?`url("${pic}")`:'none');if(picked)set({bg:'picture',pic:Date.now()});else{apply();draw()}}}
+})();
+const LOOK0=/*LOOK*/null;

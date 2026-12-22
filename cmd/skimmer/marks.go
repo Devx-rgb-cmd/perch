@@ -8,10 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"unicode/utf16"
-	"unsafe"
-
-	"golang.org/x/sys/windows"
 )
 
 // Bookmarks can come from another browser on this computer, or from the file every browser can export.
@@ -192,34 +188,4 @@ next:
 		n++
 	}
 	return out, n
-}
-
-// pickFile shows the Windows file picker. It runs on the window's thread.
-func pickFile(owner windows.HWND) string {
-	file := make([]uint16, 2048)
-	filter := utf16.Encode([]rune("Bookmarks exported from a browser\x00*.html;*.htm;*.json\x00All files\x00*.*\x00\x00"))
-	title, _ := windows.UTF16PtrFromString("Pick a bookmarks file")
-	o := struct {
-		size                uint32
-		owner, inst         uintptr
-		filter, custom      *uint16
-		nCustom, index      uint32
-		file                *uint16
-		nFile               uint32
-		name                *uint16
-		nName               uint32
-		dir, title          *uint16
-		flags               uint32
-		offset, ext         uint16
-		defExt              *uint16
-		data, hook          uintptr
-		template            *uint16
-		reserved            uintptr
-		reserved2, flagsExt uint32
-	}{owner: uintptr(owner), filter: &filter[0], index: 1, file: &file[0], nFile: uint32(len(file)), title: title, flags: 0x1000 | 0x800 | 0x4 | 0x8}
-	o.size = uint32(unsafe.Sizeof(o))
-	if ok, _, _ := windows.NewLazySystemDLL("comdlg32.dll").NewProc("GetOpenFileNameW").Call(uintptr(unsafe.Pointer(&o))); ok == 0 {
-		return ""
-	}
-	return windows.UTF16ToString(file)
 }

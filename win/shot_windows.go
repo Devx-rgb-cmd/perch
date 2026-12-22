@@ -62,27 +62,35 @@ func Processes() []procEntry {
 	return out
 }
 
-// Memory is the private memory of a process in bytes, the part no other program shares.
-func Memory(pid uint32) uint64 {
-	h, err := windows.OpenProcess(0x1000|0x10, false, pid)
-	if err != nil {
-		if h, err = windows.OpenProcess(0x1000, false, pid); err != nil {
-			return 0
+// Memory is what each process has in this computer's memory right now and shares with no other, in bytes.
+// Task Manager shows the same numbers. Asking for all at once includes processes that can't be opened.
+func Memory() map[uint32]uint64 {
+	m := map[uint32]uint64{}
+	b := make([]byte, 1<<20)
+	for {
+		var n uint32
+		err := windows.NtQuerySystemInformation(windows.SystemProcessInformation, unsafe.Pointer(&b[0]), uint32(len(b)), &n)
+		if err == nil {
+			break
 		}
+		if err != windows.STATUS_INFO_LENGTH_MISMATCH || len(b) > 1<<26 {
+			return m
+		}
+		b = make([]byte, int(n)+1<<18)
 	}
-	defer windows.CloseHandle(h)
-	var c struct {
-		Size, Faults                                          uint32
-		PeakWS, WS, PPP, PP, PNP, NP, Page, PeakPage, Private uintptr
+	for at := 0; ; {
+		p := (*windows.SYSTEM_PROCESS_INFORMATION)(unsafe.Pointer(&b[at]))
+		m[uint32(p.UniqueProcessID)] = uint64(p.WorkingSetPrivateSize)
+		if p.NextEntryOffset == 0 {
+			return m
+		}
+		at += int(p.NextEntryOffset)
 	}
-	c.Size = uint32(unsafe.Sizeof(c))
-	kernel.NewProc("K32GetProcessMemoryInfo").Call(uintptr(h), uintptr(unsafe.Pointer(&c)), uintptr(c.Size))
-	return uint64(c.Private)
 }
 
 // Family adds up a process and everything it started.
 func Family(root uint32) (n int, bytes uint64) {
-	kids := map[uint32][]uint32{}
+	kids, mem := map[uint32][]uint32{}, Memory()
 	for _, p := range Processes() {
 		kids[p.Parent] = append(kids[p.Parent], p.PID)
 	}
@@ -96,7 +104,7 @@ func Family(root uint32) (n int, bytes uint64) {
 		}
 		seen[p] = true
 		n++
-		bytes += Memory(p)
+		bytes += mem[p]
 		todo = append(todo, kids[p]...)
 	}
 	return

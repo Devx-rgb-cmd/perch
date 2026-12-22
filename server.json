@@ -3,7 +3,7 @@
   "name": "io.github.Devx-rgb-cmd/skimmer",
   "title": "Skimmer",
   "description": "A Windows web browser you share with your AI. It asks you before the AI uses a new site.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "repository": {
     "url": "https://github.com/Devx-rgb-cmd/perch",
     "source": "github"
@@ -11,8 +11,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Devx-rgb-cmd/perch/releases/download/v1.0.0/skimmer.mcpb",
-      "fileSha256": "1dbfa43baebe5c087a2d7d7b081647fb2468795b1701da3404a45ac2dbeb3785",
+      "identifier": "https://github.com/Devx-rgb-cmd/perch/releases/download/v1.2.0/skimmer.mcpb",
+      "fileSha256": "01c6d5a6c72e34921fcc7ccf30a4916e4ec6c325ce9739e670fd3b963a8b3c37",
       "transport": {
         "type": "stdio"
       }

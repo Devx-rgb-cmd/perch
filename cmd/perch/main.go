@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"perch/look"
 	"perch/ui"
 	"perch/win"
 	"perch/wv"
@@ -75,6 +76,11 @@ func main() {
 		return
 	}
 	p = &Perch{born: time.Now()}
+	look.Dir = dataDir()
+	if testing != "" {
+		look.Dir = testing
+	}
+	chats = newShelf(filepath.Join(claudeHome(), "projects"), filepath.Join(dataDir(), "claude-chats"))
 	win.Init(class)
 	p.w = win.New(class, "Perch", 1440, 900)
 	p.w.MinW, p.w.MinH = 900, 600
@@ -110,7 +116,7 @@ func main() {
 			p.v = v
 			v.Background(0x12, 0x30, 0x3b)
 			v.OnMessage(message)
-			v.HTML(ui.Perch())
+			v.HTML(ui.Perch(look.Load("perch")))
 			fit()
 		})
 	}); err != nil {
@@ -138,6 +144,12 @@ func message(s string) {
 		p.up = time.Since(p.born).Milliseconds()
 		notes, _ := os.ReadFile(notesPath())
 		p.v.Send(jm{"t": "hello", "notes": string(notes), "startup": win.StartsWithWindows("Perch"), "full": p.w.Full})
+		p.v.Zoom(look.Size("perch"))
+		go sendPicture(false)
+		go look.Watch("perch", func(s string) { newLook(s); sendPicture(false) })
+		if testing == "" {
+			go keepChats()
+		}
 		go feed()
 		go feedWins()
 		go func() {
@@ -163,6 +175,47 @@ func message(s string) {
 		}
 	case "winswitch", "winclose":
 		winAct(m.ID, m.T)
+	case "setlook":
+		if err := look.Save("perch", m.S); err != nil {
+			p.v.Send(jm{"t": "say", "s": "Your look wasn't saved: " + err.Error()})
+		}
+		p.v.Zoom(look.Size("perch"))
+	case "lookboth":
+		if err := look.Copy("perch", "skimmer"); err != nil {
+			p.v.Send(jm{"t": "say", "s": "Skimmer didn't get this look: " + err.Error()})
+		}
+	case "lookpic":
+		win.Do(func() {
+			f := win.PickFile(p.w.H, "Pick a background picture", "Pictures", "*.jpg;*.jpeg;*.png;*.webp;*.gif", "All files", "*.*")
+			if f == "" {
+				return
+			}
+			go func() {
+				if err := look.SetPicture("perch", f); err != nil {
+					send(jm{"t": "say", "s": "That picture didn't work: " + err.Error() + "."})
+					return
+				}
+				sendPicture(true)
+			}()
+		})
+	case "fonts":
+		go func() { send(jm{"t": "fonts", "list": win.Fonts()}) }()
+	case "chats":
+		go sendChats(m.S)
+	case "readchat":
+		go sendChat(m.S, m.ID)
+	case "resume":
+		go resumeClaude(m.S, m.Mode, m.Cols, m.Rows)
+	case "keepchats":
+		c := loadPick()
+		c.NoKeep = !m.On
+		savePick(c)
+		if m.On {
+			go func() { chats.pack(); sendChats("") }()
+		}
+	case "chatfolder":
+		os.MkdirAll(chats.keep, 0o700)
+		win.Open(chats.keep, "")
 	case "discord":
 		win.Do(func() { showDiscord(m.On, win.Rect{X: m.X, Y: m.Y, W: m.W, H: m.H}) }) // a page can't be made inside another page's message
 	case "browse":
@@ -249,6 +302,19 @@ func message(s string) {
 		p.w.Close()
 	}
 }
+
+// sendPicture gives the page its background. picked is true when the person just chose it.
+func sendPicture(picked bool) {
+	send(jm{"t": "lookpic", "src": look.Picture("perch"), "picked": picked})
+}
+
+func newLook(s string) {
+	win.Do(func() {
+		p.v.Send(jm{"t": "look", "look": json.RawMessage(s)})
+		p.v.Zoom(look.Size("perch"))
+	})
+}
+
 func notesPath() string { return filepath.Join(dataDir(), "notes.txt") }
 
 func feed() {
@@ -277,14 +343,17 @@ type Proc struct {
 }
 
 func procs() []Proc {
-	by := map[string]*Proc{}
+	by, mem := map[string]*Proc{}, win.Memory()
 	for _, x := range win.Processes() {
 		n := strings.TrimSuffix(strings.TrimSuffix(x.Name, ".exe"), ".EXE")
+		if n == "Memory Compression" {
+			n = "Windows, squeezed to save space"
+		}
 		if by[n] == nil {
 			by[n] = &Proc{Name: n}
 		}
 		by[n].N++
-		by[n].Mem += win.Memory(x.PID)
+		by[n].Mem += mem[x.PID]
 	}
 	var l []Proc
 	for _, v := range by {
@@ -423,7 +492,7 @@ func selfTest() {
 	}
 	fmt.Fprintf(&b, "ready in %d ms\n", p.up)
 	more := make(chan string, 1) // checked while the local AI is busy, to save time
-	go func() { more <- galleryTest() + pluginTest() + winTest() }()
+	go func() { more <- galleryTest() + chatTest() + pluginTest() + winTest() }()
 	rest := 0
 	for _, a := range p.items {
 		if a.Kind == "more" {
@@ -476,7 +545,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	claudeTest(&b, shot)
 	b.WriteString(<-more)
 	send(jm{"t": "go", "s": "claude"})
-	for _, x := range []string{"gallery", "plugins", "browse"} {
+	for _, x := range []string{"chats", "gallery", "plugins", "browse"} {
 		send(jm{"t": "tab", "s": x})
 		time.Sleep(3 * time.Second)
 		shot("perch-0-" + x)
@@ -489,6 +558,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	}
 	send(jm{"t": "tab", "s": "term"})
 	b.WriteString(discordTest(shot))
+	b.WriteString(numbersTest())
 	s := win.ReadStats()
 	fmt.Fprintf(&b, "stats: cpu %.0f mem %.0f disk %.0f battery %d\n", s.CPU, s.Mem, s.Disk, s.Battery)
 	n, mem := win.Family(uint32(os.Getpid()))
@@ -501,6 +571,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	shot("perch-1-small")
 	win.Do(func() { p.w.Fullscreen(true) })
 	send(jm{"t": "find", "s": ""})
+	b.WriteString(lookTest(shot))
 	for i, x := range []string{"usage", "activity", "chat", "notes"} {
 		send(jm{"t": "go", "s": x})
 		shot(fmt.Sprintf("perch-%d-%s", i+2, x))
