@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skimmer and Perch: a browser you can share with your AI</title>
+<meta name="description" content="Skimmer is a free web browser for Windows that you and your AI can both use. It asks before the AI uses a new site. Perch is a home screen that shows what your AI is doing.">
+<meta property="og:title" content="Let your AI browse. It has to ask first.">
+<meta property="og:description" content="Skimmer and Perch: a free web browser you can share with your AI, and a home screen that shows what it's doing. For Windows.">
+<meta property="og:image" content="https://devx-rgb-cmd.github.io/perch/card.png">
+<meta property="og:url" content="https://devx-rgb-cmd.github.io/perch/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#d5e4ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -54 200 200'%3E%3Cpath fill='%2312303b' d='M196 4C158 8 130 20 112 38c-9 3-22 4-34 9-9-4-20-3-25 5-2 3-3 7-2 10l10 3c9 5 24 6 38 1l23-9 31-3-20-7c18-14 40-28 63-43zM52 63C36 67 19 76 4 90c19-9 37-17 52-23z'/%3E%3Cpath fill='%23d0431a' d='M53 53C38 55 22 60 9 68c16-3 31-5 43-5z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Perch;src:url(f.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--sky:#d5e4ea;--sky2:#eef3ee;--ink:#12303b;--soft:#3f5a65;--sea:#2f6b7c;--deep:#143f4d;--beak:#d0431a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:19px/1.55 Perch,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:4px}img,video{display:block;max-width:100%}img{height:auto}:focus-visible{outline:3px solid var(--beak);outline-offset:3px}
+.in{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.air{background:linear-gradient(var(--sky),var(--sky2))}
+header.in{display:flex;align-items:center;gap:12px;padding-top:22px;padding-bottom:22px;font-weight:700;font-size:21px}header svg{width:52px}header a{margin-left:auto;font-size:18px;font-weight:600;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(30px,6vw,96px);align-items:center;padding-top:18px;padding-bottom:70px}
+h1,h2{letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}h1{font-size:clamp(44px,6.1vw,88px)}h2{font-size:clamp(34px,4.2vw,58px)}
+.lead{font-size:22px;line-height:1.45;max-width:31em;margin:24px 0 32px;text-wrap:pretty}
+.get{display:inline-block;background:var(--beak);color:#fff;text-decoration:none;border:0;border-radius:14px;padding:18px 28px;font:700 23px/1.2 Perch,system-ui,sans-serif;cursor:pointer;transition:background .15s}.get:hover{background:#a93411}
+.small{font-size:17px;color:var(--soft);margin:14px 0 0;max-width:32em}
+.hero video{height:min(74vh,640px);aspect-ratio:9/16;border-radius:26px;background:var(--ink);box-shadow:0 24px 60px #12303b40}
+.shore{position:relative;height:76px;margin-top:-20px}.shore .wave{position:absolute;bottom:-1px;left:0;width:100%;height:20px;fill:var(--sea)}.shore .bird{position:absolute;bottom:2px;left:max(24px,calc(50% - 590px));width:170px}
+.k{fill:var(--ink)}.r{fill:var(--beak)}
+.sea{background:linear-gradient(var(--sea),var(--deep));color:#f0f7f8}
+.part{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,76px);align-items:center;padding-top:84px;padding-bottom:84px}.part.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.part img{border-radius:14px;box-shadow:0 24px 60px #0006}.part p{margin:20px 0 0;text-wrap:pretty}.part ul{margin:20px 0 0;padding:0;list-style:none}.part li{padding:12px 0;border-top:1px solid #ffffff38}.part li strong{display:block}
+.start{background:var(--sky2);padding:80px 0 84px}.start ol{margin:34px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}.start li{counter-increment:n}.start li:before{content:counter(n);display:block;font-size:54px;line-height:1;font-weight:700;color:var(--beak);margin-bottom:12px}.start li strong{display:block;font-size:22px;line-height:1.25}.start li p{margin:8px 0 0}
+.start .get{margin-top:42px}.start .small{color:var(--soft)}
+footer{background:var(--sky2);border-top:1px solid #12303b26;padding:24px 0 30px;font-size:17px}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}footer a{font-weight:600}
+@media(max-width:860px){header.in{font-size:18px;gap:9px}header svg{width:38px}header a{font-size:16px}.hero,.part,.part.flip{grid-template-columns:minmax(0,1fr)}.hero video{height:auto;width:min(76vw,320px);margin:0 auto}.part{padding-top:60px;padding-bottom:60px}.part.flip>div{order:-1}.start ol{grid-template-columns:minmax(0,1fr)}.get{display:block;width:100%;text-align:center}.hero{padding-bottom:56px}.shore .bird{width:120px}.wave{width:220%!important}.shore{overflow:hidden}}
+</style>
+</head>
+<body>
+<div class="air">
+  <header class="in"><svg viewBox="0 0 200 92" aria-hidden="true"><use href="#b"/></svg>Skimmer and Perch<a href="https://github.com/Devx-rgb-cmd/perch">Star on GitHub</a></header>
+  <main class="in hero">
+    <div>
+      <h1>Let your AI browse. It has to ask first.</h1>
+      <p class="lead">Skimmer is a web browser that you and your AI can both use. Perch is a home screen that shows what the AI is doing. Both are free, for Windows.</p>
+      <a class="get" id="get" href="https://github.com/Devx-rgb-cmd/perch/releases/latest/download/Perch-windows-x64.zip">Download for Windows</a>
+      <button class="get" id="send" hidden>Send the link to my computer</button>
+      <p class="small" id="note">A 7 MB zip with both programs. No account, and nothing to install.</p>
+    </div>
+    <video src="video.mp4" poster="video.jpg" controls playsinline preload="none" aria-label="A 24 second video with captions: an AI asks to use a site, looks something up, and is stopped at a password box"></video>
+  </main>
+  <div class="shore"><svg class="bird" viewBox="0 0 200 92" aria-hidden="true"><g id="b"><path class="k" d="M196 4C158 8 130 20 112 38c-9 3-22 4-34 9-9-4-20-3-25 5-2 3-3 7-2 10l10 3c9 5 24 6 38 1l23-9 31-3-20-7c18-14 40-28 63-43z"/><path class="r" d="M53 53C38 55 22 60 9 68c16-3 31-5 43-5z"/><path class="k" d="M52 63C36 67 19 76 4 90c19-9 37-17 52-23z"/><circle cx="62" cy="54" r="2" fill="#eef3ee"/></g></svg>
+  <svg class="wave" viewBox="0 0 2400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20V11q60-14 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0V20z"/></svg></div>
+</div>
+
+<div class="sea">
+  <section class="in part">
+    <img src="skimmer.png" width="1280" height="800" alt="Skimmer showing the question: Claude Code wants to use birds.example. The answers are Allow this time, Always allow, Not now and Never." loading="lazy">
+    <div>
+      <h2>Skimmer, the browser</h2>
+      <p>Tabs, bookmarks, history, private tabs and ad blocking, like the browser you have now. The AI gets its own tabs beside yours.</p>
+      <ul>
+        <li><strong>It asks you first</strong>Say yes once, always or never for each new site. Or turn AI access off.</li>
+        <li><strong>It can't type passwords</strong>Password, card and security code boxes are left for you.</li>
+        <li><strong>It isn't signed in as you</strong>The AI's tabs have none of your accounts, unless you share a tab with it.</li>
+      </ul>
+      <p>This lowers the risk but doesn't remove it. A web page can still try to trick an AI, so think before you share a tab where you're signed in.</p>
+    </div>
+  </section>
+  <section class="in part flip">
+    <div>
+      <h2>Perch, the home screen</h2>
+      <p>See what your AI is using right now and how much it has used today. Open your apps, search your Claude Code chats, and check how busy your computer is.</p>
+      <p>Pick a theme or make your own, with any colors, font or picture you like.</p>
+    </div>
+    <img src="perch-home.png" width="1600" height="900" alt="Perch's home screen with a big clock, apps, computer use and a chart of AI use. The apps and numbers are examples." loading="lazy">
+  </section>
+</div>
+
+<section class="start"><div class="in">
+  <h2>Set it up</h2>
+  <ol>
+    <li><strong>Unzip it anywhere</strong><p>Keep Skimmer and Perch in the same folder. You need Windows 11, or 64-bit Windows 10 from 2018 or later.</p></li>
+    <li><strong>Open Skimmer or Perch</strong><p>Windows may warn you, because I haven't paid to have the programs signed. All the code is <a href="https://github.com/Devx-rgb-cmd/perch">open to read</a>, and you can build it yourself instead.</p></li>
+    <li><strong>Connect your AI</strong><p>In Skimmer, press the AI button to see how. For Claude Desktop, open <a href="https://github.com/Devx-rgb-cmd/perch/releases/latest/download/skimmer.mcpb">this add-on</a> with it.</p></li>
+  </ol>
+  <a class="get" href="https://github.com/Devx-rgb-cmd/perch/releases/latest/download/Perch-windows-x64.zip">Download for Windows</a>
+  <p class="small">Not made by or connected with Anthropic or Microsoft. The pictures use made-up sites, apps and numbers.</p>
+</div></section>
+<footer><div class="in"><span>Made by <a href="https://devx-rgb-cmd.github.io/">Bagmade Apps</a></span><a href="https://www.youtube.com/@bagmadeapps">YouTube</a><a href="https://www.tiktok.com/@bagmadeapps">TikTok</a></div></footer>
+<script>
+// A phone can't run these, so offer to send the link instead.
+if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  const s = document.querySelector('#send'), n = document.querySelector('#note'), link = 'https://devx-rgb-cmd.github.io/perch/';
+  document.querySelector('#get').hidden = true; n.textContent = 'Skimmer and Perch run on Windows computers, not on phones.';
+  if (navigator.share || navigator.clipboard) s.hidden = false;
+  s.onclick = async () => { try { if (navigator.share) await navigator.share({ title: 'Skimmer and Perch', url: link }); else { await navigator.clipboard.writeText(link); n.textContent = 'Link copied. Paste it in a message to yourself.'; } } catch (e) { if (e.name !== 'AbortError') n.textContent = 'On your computer, open ' + link; } };
+}
+</script>
+</body>
+</html>
