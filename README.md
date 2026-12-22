@@ -44,6 +44,10 @@ High water at Port Ness is 6:42.
 
 It has six tools: `open_page`, `read_page`, `use_page`, `look_at_page`, `list_tabs` and `close_tab`. Pages are read as soon as their words are there, without waiting for slow ads.
 
+[![Skimmer on Glama](https://glama.ai/mcp/servers/Devx-rgb-cmd/perch/badges/score.svg)](https://glama.ai/mcp/servers/Devx-rgb-cmd/perch)
+
+You can read through the tools on [Glama](https://glama.ai/mcp/servers/Devx-rgb-cmd/perch) before you install anything. To use them you need Skimmer on a Windows PC.
+
 ### What an AI can and can't do
 
 - It works in its own tabs, with none of your sign-ins, unless you share a tab with it.
