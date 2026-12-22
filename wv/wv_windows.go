@@ -176,10 +176,11 @@ type View struct {
 }
 
 type Options struct {
-	Profile string
-	Private bool
-	Shell   bool // the app's own interface rather than a web page
-	Dark    bool
+	Profile  string
+	Private  bool
+	Shell    bool // the app's own interface rather than a web page
+	Dark     bool
+	Balanced bool // block fewer trackers, for sites whose sign-in needs them
 }
 
 // NewView makes a page inside hwnd. done runs on the window thread.
@@ -237,7 +238,11 @@ func (v *View) setup(o Options) {
 		}
 		if p := v.profile(); p != nil {
 			if p3 := query(p, IID_Profile3); p3 != nil {
-				call(p3, pPutPreferredTrackingPreventionLevel, 3) // strict
+				level := uintptr(3) // strict
+				if o.Balanced {
+					level = 2
+				}
+				call(p3, pPutPreferredTrackingPreventionLevel, level)
 			}
 		}
 	}
@@ -283,6 +288,16 @@ func getU64(o obj, i int) uint64 {
 	p := new(uint64)
 	call(o, i, uintptr(unsafe.Pointer(p)))
 	return *p
+}
+
+// Only keeps the page to addresses that ok accepts. Any other goes to away instead of being opened.
+func (v *View) Only(ok func(url string) bool, away func(url string)) {
+	v.listen(vAddNavigationStarting, func(_, a obj) {
+		if u := getStr(a, nsGetUri); u != "about:blank" && !ok(u) {
+			call(a, nsPutCancel, 1)
+			away(u)
+		}
+	})
 }
 
 // OnStart and OnDone give each page load a number, so the end of an old load can be told from a new one.

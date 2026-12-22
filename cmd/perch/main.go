@@ -34,6 +34,7 @@ type AppItem struct {
 type Perch struct {
 	w     *win.Window
 	v     *wv.View
+	env   *wv.Env
 	items []AppItem
 	born  time.Time
 	up    int64
@@ -84,6 +85,7 @@ func main() {
 		if p.v != nil {
 			p.v.Size(w, h)
 		}
+		placeDiscord()
 	}
 	p.w.OnSize = func(_, _ int, _ float64) { fit() }
 	data := filepath.Join(dataDir(), "engine-perch")
@@ -100,6 +102,7 @@ func main() {
 		if err != nil {
 			stop(err)
 		}
+		p.env = e
 		e.NewView(host, wv.Options{Shell: true}, func(v *wv.View, err error) {
 			if err != nil {
 				stop(err)
@@ -124,6 +127,7 @@ func message(s string) {
 	var m struct {
 		T, S, Model, Mode string
 		ID, Cols, Rows    int
+		X, Y, W, H        int
 		On                bool
 	}
 	if json.Unmarshal([]byte(s), &m) != nil {
@@ -159,6 +163,8 @@ func message(s string) {
 		}
 	case "winswitch", "winclose":
 		winAct(m.ID, m.T)
+	case "discord":
+		win.Do(func() { showDiscord(m.On, win.Rect{X: m.X, Y: m.Y, W: m.W, H: m.H}) }) // a page can't be made inside another page's message
 	case "browse":
 		exec.Command(here("Skimmer.exe"), "--", m.S).Start()
 	case "chat":
@@ -482,7 +488,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 		}
 	}
 	send(jm{"t": "tab", "s": "term"})
-	send(jm{"t": "go", "s": ""})
+	b.WriteString(discordTest(shot))
 	s := win.ReadStats()
 	fmt.Fprintf(&b, "stats: cpu %.0f mem %.0f disk %.0f battery %d\n", s.CPU, s.Mem, s.Disk, s.Battery)
 	n, mem := win.Family(uint32(os.Getpid()))

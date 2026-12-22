@@ -63,6 +63,7 @@ These lower the risk but don't remove it. A web page can still try to trick an A
 - **Activity:** every page an AI opened, read or clicked in Skimmer.
 - **Claude Code:** the real thing in a built-in terminal, plus a screenshot gallery and pages to browse, install and manage plugins.
 - **Local AI:** chat with a model running in [Ollama](https://ollama.com). It can look things up with Skimmer.
+- **Discord:** Discord's own website in a tab. It only loads if you open it, and links to other sites open in Skimmer.
 - **Notes:** a plain page that saves as you type.
 
 Claude Code and Ollama are optional. Everything else works without them.
@@ -96,4 +97,4 @@ Bug reports and pull requests are welcome.
 
 MIT. See [LICENSE](LICENSE), and [THIRD_PARTY.md](THIRD_PARTY.md) for the work this builds on.
 
-Not made by or connected with Anthropic, Microsoft or Ollama.
+Not made by or connected with Anthropic, Discord, Microsoft or Ollama.
