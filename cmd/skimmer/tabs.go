@@ -239,6 +239,23 @@ func tabTest(check func(string, bool, string), base string) {
 	on(func() { app.goTo(c, base+"/two?q=t3") })
 	time.Sleep(time.Second)
 	on(func() { zoomed = c.zoom == 1.25 && app.st.Zooms["127.0.0.1"] == 1.25; app.setZoom(a, 1) })
+	twice, shut := (*Tab)(nil), (*Tab)(nil)
+	on(func() {
+		twice = app.open(base+"/two?q=first", false)
+		app.goTo(twice, base+"/two?q=second") // before its page has been made
+		shut = app.open(base+"/two?q=shut", false)
+		app.close(shut)
+	})
+	time.Sleep(1500 * time.Millisecond)
+	at, gone := "", false
+	on(func() {
+		if twice.v != nil {
+			at = twice.v.URL()
+		}
+		gone = shut.v == nil
+	})
+	check("a newer address wins while a page is being made", strings.HasSuffix(at, "q=second") && gone, at)
+	on(func() { app.close(twice) })
 	check("remembers the zoom for a site", zoomed, "")
 	check("saves open tabs as you go", saved == base+"/two?q=t2", saved)
 	on(func() {

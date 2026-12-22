@@ -41,13 +41,15 @@ type Tab struct {
 	zoom     float64
 	onDone   []waiter
 	onReady  []waiter
-	load     uint64 // the page load going on now
-	loads    int    // how many there have been
-	private  bool   // leaves nothing behind when it closes
+	onMade   []func() // what to do once the page has been made
+	load     uint64   // the page load going on now
+	loads    int      // how many there have been
+	private  bool     // leaves nothing behind when it closes
 	images   bool
 	low      bool
 	pinned   bool
 	muted    bool
+	readable bool   // has an article for the reading view
 	zoomHost string // the site that zoom was set for
 }
 
@@ -146,7 +148,7 @@ func main() {
 	a.w.OnCopy = func(_ uintptr, u string) {
 		a.w.Show(a.w.Maximized())
 		if u = strings.TrimSpace(u); u != "" {
-			a.open(u, true)
+			a.fromOutside(u)
 		}
 	}
 	a.w.OnClose = func() bool {
@@ -267,6 +269,7 @@ func (a *App) state() {
 	}
 	m := jm{"t": "state", "tabs": ts, "active": 0, "max": a.w.Maximized(), "cover": a.cover, "access": a.st.Access, "block": a.st.Block, "search": a.st.Search, "marks": a.st.Marks[:min(len(a.st.Marks), 7)], "saved": len(a.st.Marks), "sites": a.st.Sites, "who": a.who, "connected": time.Since(a.whoAt) < 10*time.Minute && a.who != ""}
 	if t := a.active; t != nil {
+		m["read"] = t.readable
 		m["active"], m["marked"], m["zoom"] = t.id, a.st.marked(t.url), math.Round(t.zoom*100)
 		if t.v != nil {
 			m["back"], m["fwd"] = t.v.CanBack(), t.v.CanForward()
@@ -323,7 +326,8 @@ func (a *App) need(t *Tab, then func()) {
 		then()
 		return
 	}
-	if t.host != 0 {
+	t.onMade = append(t.onMade, then)
+	if t.host != 0 { // it's being made now
 		return
 	}
 	t.host = a.w.Host()
@@ -334,14 +338,26 @@ func (a *App) need(t *Tab, then func()) {
 		o.Profile, o.Private = "private", true
 	}
 	a.env.NewView(t.host, o, func(v *wv.View, err error) {
+		if !slices.Contains(a.tabs, t) { // closed while its page was being made
+			if v != nil {
+				v.Close()
+			}
+			return
+		}
+		l := t.onMade
+		t.onMade = nil
 		if err != nil {
-			t.crashed = true
+			win.Destroy(t.host)
+			t.host, t.crashed, t.loading = 0, true, false // so that it can be tried again
+			a.layout()
 			a.state()
 			return
 		}
 		t.v = v
 		a.wire(t)
-		then()
+		for _, fn := range l {
+			fn()
+		}
 	})
 }
 
@@ -386,6 +402,7 @@ func (a *App) wire(t *Tab) {
 		if u != "about:blank" {
 			t.url = u
 			a.zoomFor(t)
+			time.AfterFunc(1500*time.Millisecond, func() { win.Do(func() { a.canRead(t) }) }) // sites that change pages without loading
 		}
 		a.layout()
 		a.state()
@@ -398,7 +415,7 @@ func (a *App) wire(t *Tab) {
 		a.state()
 	})
 	v.OnStart(func(u string, load uint64) {
-		t.loading, t.icon, t.crashed, t.load = true, "", false, load
+		t.loading, t.icon, t.crashed, t.load, t.readable = true, "", false, load, false
 		t.loads++
 		a.state()
 	})
@@ -413,6 +430,7 @@ func (a *App) wire(t *Tab) {
 		}
 		t.onReady = tell(t.onReady, t.loads)
 		t.onDone = tell(t.onDone, t.loads)
+		a.canRead(t)
 		a.state()
 	})
 	v.OnCrash(func(kind int) {
@@ -614,6 +632,12 @@ func (a *App) key(k uint32) bool {
 		a.layout()
 		return true
 	}
+	if k == 0x78 { // F9
+		if a.active != nil && a.active.readable {
+			a.shell.Send(jm{"t": "read"})
+		}
+		return true
+	}
 	if !ctrl() {
 		return false
 	}
@@ -698,10 +722,11 @@ func (a *App) message(s string) {
 		})
 		if len(a.tabs) == 0 {
 			if testing == "" {
+				stayListed()
 				a.bringBack()
 			}
 			if u := flag.Arg(0); u != "" {
-				a.open(u, true)
+				a.fromOutside(u)
 			} else {
 				a.active = a.newTab(false)
 			}
@@ -831,6 +856,14 @@ func (a *App) message(s string) {
 		} else if t != nil {
 			a.setZoom(t, t.zoom+0.1*float64(m.ID))
 		}
+	case "read":
+		a.read(t, m.S, nil)
+	case "isdef":
+		a.shell.Send(jm{"t": "def", "on": win.IsBrowser()})
+	case "makedef":
+		if testing == "" {
+			win.Do(a.beDefault)
+		}
 	case "print":
 		if t != nil && t.v != nil && t.url != "" && a.cover == "" {
 			t.v.Run("window.print()", func(string, error) {})
@@ -842,6 +875,9 @@ func (a *App) message(s string) {
 			a.open(u, true)
 		}
 	case "back", "fwd", "reload", "stop", "dev":
+		if t != nil && t.v == nil && t.crashed && m.T == "reload" {
+			a.goTo(t, t.url)
+		}
 		if t == nil || t.v == nil {
 			return
 		}

@@ -28,6 +28,9 @@ var xtermCSS string
 //go:embed outline.js
 var Outline string
 
+//go:embed reader.js
+var Reader string
+
 //go:embed look.js
 var lookJS string
 

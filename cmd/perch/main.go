@@ -96,6 +96,7 @@ func main() {
 		placeDiscord()
 	}
 	p.w.OnSize = func(_, _ int, _ float64) { fit() }
+	p.w.OnHotkey = func(int) { summon() }
 	data := filepath.Join(dataDir(), "engine-perch")
 	if testing != "" {
 		data = filepath.Join(os.TempDir(), "perch-test-engine")
@@ -161,7 +162,7 @@ func message(s string) {
 		go func() {
 			h := loadHome()
 			items := arrange(withExtras(findApps(), h), h)
-			win.Do(func() { home, p.items = h, items; p.v.Send(jm{"t": "apps", "list": items}) })
+			win.Do(func() { home, p.items = h, items; p.v.Send(jm{"t": "apps", "list": items}); useKey(h.Key) })
 		}()
 		if testing != "" {
 			go selfTest()
@@ -180,6 +181,16 @@ func message(s string) {
 		win.Do(addProgram)
 	case "volume":
 		go win.SetVolume(m.ID)
+	case "key":
+		if p.items != nil { // the saved choices have been read
+			home.Key = m.S
+			writeHome()
+			useKey(m.S)
+		}
+	case "media":
+		if k := music[m.S]; k != 0 {
+			go win.Press(k)
+		}
 	case "mute":
 		go win.Mute(m.On)
 	case "power":
@@ -506,6 +517,12 @@ func nice(s string) string {
 
 func selfTest() {
 	time.Sleep(6 * time.Second)
+	for found, i := false, 0; !found && i < 40; i++ { // finding every app takes longer on a busy computer
+		time.Sleep(500 * time.Millisecond)
+		d := make(chan int)
+		win.Do(func() { found = len(p.items) > 0; close(d) })
+		<-d
+	}
 	var b strings.Builder
 	shot := func(n string) {
 		time.Sleep(900 * time.Millisecond)
@@ -595,6 +612,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	win.Do(func() { p.w.Fullscreen(true) })
 	send(jm{"t": "find", "s": ""})
 	b.WriteString(homeTest(shot))
+	b.WriteString(keysTest(shot))
 	b.WriteString(lookTest(shot))
 	for i, x := range []string{"usage", "activity", "chat", "notes"} {
 		send(jm{"t": "go", "s": x})

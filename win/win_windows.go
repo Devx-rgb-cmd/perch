@@ -61,6 +61,7 @@ type Window struct {
 	OnMove     func()
 	OnClose    func() bool
 	OnCopy     func(kind uintptr, data string)
+	OnHotkey   func(id int)
 	Full       bool
 	before     windows.Rect
 	wasMax     bool
@@ -153,6 +154,11 @@ func proc(h windows.HWND, m uint32, w, l uintptr) uintptr {
 			x.OnCopy(c.Kind, string(unsafe.Slice((*byte)(*(*unsafe.Pointer)(unsafe.Pointer(&c.Ptr))), c.Size)))
 		}
 		return 1
+	case 0x0312: // WM_HOTKEY
+		if x.OnHotkey != nil {
+			x.OnHotkey(int(w))
+		}
+		return 0
 	case 0x0010: // WM_CLOSE
 		if x.OnClose != nil && !x.OnClose() {
 			return 0

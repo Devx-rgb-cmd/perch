@@ -22,7 +22,11 @@ const testPage = `<!doctype html><title>Tide tables</title><h1>Tide tables</h1><
 
 func selfTest() {
 	var b strings.Builder
-	say := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
+	t00 := time.Now()
+	say := func(f string, a ...any) { // written as it goes, so a test that gets stuck shows where
+		fmt.Fprintf(&b, f+"\n", a...)
+		os.WriteFile(filepath.Join(testing, "skimmer-report.txt"), fmt.Appendf([]byte(b.String()), "(%.1f s so far)\n", time.Since(t00).Seconds()), 0o644)
+	}
 	check := func(n string, good bool, more string) {
 		v := "pass"
 		if !good {
@@ -42,6 +46,10 @@ func selfTest() {
 			return
 		}
 		switch r.URL.Path {
+		case "/story": // as strict as sites get about what can be added to a page
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'")
+			fmt.Fprint(w, storyPage)
+			return
 		case "/wait.js":
 			time.Sleep(4 * time.Second)
 			return
@@ -340,6 +348,7 @@ func selfTest() {
 	on(func() { yours = app.active != nil && !app.active.ai })
 	check("Close AI tabs leaves yours", ai2 == 0 && mine2 == mine0 && yours, fmt.Sprintf("AI %d, yours %d", ai2, mine2))
 	tabTest(check, base)
+	readerTest(check, shot, base)
 	on(func() {
 		app.open(base+"/two", false)
 		app.open(base, false)

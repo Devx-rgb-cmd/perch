@@ -18,6 +18,7 @@ type homePick struct {
 	Hide  []string  `json:"hide"`
 	Add   []string  `json:"add"`
 	Extra []Program `json:"extra"` // programs picked by hand
+	Key   string    `json:"key"`   // the shortcut that brings Perch up
 }
 
 type Program struct {
@@ -75,7 +76,7 @@ func without(l []string, k string) []string {
 func homeAct(op string, id, to int) {
 	i := slices.IndexFunc(p.items, func(a AppItem) bool { return a.ID == id })
 	if op == "reset" {
-		home = homePick{Extra: home.Extra}
+		home = homePick{Extra: home.Extra, Key: home.Key}
 	} else if i < 0 {
 		return
 	} else {
@@ -113,11 +114,15 @@ func homeAct(op string, id, to int) {
 func saveHome() {
 	slices.SortFunc(p.items, func(a, b AppItem) int { return a.ID - b.ID }) // back to the order they were found in
 	p.items = arrange(p.items, home)
+	writeHome()
+	p.v.Send(jm{"t": "apps", "list": p.items})
+}
+
+func writeHome() {
 	b, _ := json.Marshal(home)
 	if err := os.WriteFile(homePath(), b, 0o600); err != nil {
 		p.v.Send(jm{"t": "say", "s": "That wasn't saved: " + err.Error()})
 	}
-	p.v.Send(jm{"t": "apps", "list": p.items})
 }
 
 // addProgram puts any program or shortcut the person picks on Home.

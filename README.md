@@ -25,7 +25,7 @@ The programs aren't signed, so Windows may warn you the first time. If you'd rat
 
 ![Skimmer asking before an AI uses a new site](docs/skimmer.png)
 
-**For you:** tabs you can drag, pin and mute, bookmarks, searchable history, private tabs, downloads and ad blocking. Import bookmarks from Chrome, Edge, Brave, Vivaldi or Opera in one click, or from a file exported by any browser. Tabs you leave alone go to sleep, then give their memory back. Your open tabs are saved as you go, and each site keeps the zoom you picked.
+**For you:** tabs you can drag, pin and mute, bookmarks, searchable history, private tabs, downloads and ad blocking. Import bookmarks from Chrome, Edge, Brave, Vivaldi or Opera in one click, or from a file exported by any browser. Tabs you leave alone go to sleep, then give their memory back. Your open tabs are saved as you go, and each site keeps the zoom you picked. The reading view (F9) shows an article without the clutter, in your own colors and font. To open links from other programs in Skimmer, pick **Make Skimmer my default browser** in its menu.
 
 **For AIs:** any app that supports the [Model Context Protocol](https://modelcontextprotocol.io) can use Skimmer. For Claude Code:
 
@@ -57,7 +57,7 @@ These lower the risk but don't remove it. A web page can still try to trick an A
 
 ![Perch's home screen](docs/perch-home.png)
 
-- **Home:** your apps and games, open windows to switch between, how busy the computer is, and the volume. Drag apps around, take some off, or add any program.
+- **Home:** your apps and games, open windows to switch between, how busy the computer is, and controls for volume and music. Drag apps around, take some off, or add any program.
 - **Chats:** every Claude Code chat on this computer. Search what was said, read it, or carry on where you left off. Claude Code clears old chats after a while, so Perch keeps its own copies. You can turn that off.
 - **Search:** start typing to open any app, window or page, or to search the web.
 - **Usage:** tokens used by Claude Code, OpenCode and your local AI, counted from the logs they keep on your computer. New tokens and re-read ones are shown apart.
@@ -67,6 +67,7 @@ These lower the risk but don't remove it. A web page can still try to trick an A
 - **Discord:** Discord's own website in a tab. It only loads if you open it, and links to other sites open in Skimmer.
 - **Notes:** a plain page that saves as you type.
 - **Power:** lock, sleep, restart or shut down.
+- **Shortcut:** Ctrl+Alt+P brings Perch up from any program, and puts it away again. You can change it in Customize.
 
 Claude Code and Ollama are optional. Everything else works without them.
 
