@@ -6,14 +6,16 @@ Skimmer is a normal web browser that an AI can use too, in its own separate tabs
 
 Two small programs, about 8 MB each. No account, no installer, and they send no usage data.
 
-![Perch's home screen](docs/perch-home.png)
+![An AI asks to use a site, the person allows it, and Skimmer refuses to let it type a password](docs/skimmer-demo.gif)
 
-*The pictures here use made-up apps, pages and numbers.*
+*Skimmer itself, recorded during a scripted run on a made-up site. The bar at the bottom shows what the AI sends and gets back. The other pictures here use made-up apps and numbers.*
 
 ## Get it
 
 1. Download `Perch-windows-x64.zip` from [Releases](../../releases/latest) and unzip it anywhere.
 2. Open `Skimmer.exe` or `Perch.exe`. Keep them in the same folder.
+
+Only want Skimmer in Claude Desktop? Download `skimmer.mcpb` from the same page and open it with Claude Desktop.
 
 You need 64-bit Windows 10 (version 1809 or later) or Windows 11. Both use the web engine that comes with Windows, Microsoft Edge WebView2.
 
@@ -52,6 +54,8 @@ It has six tools: `open_page`, `read_page`, `use_page`, `look_at_page`, `list_ta
 These lower the risk but don't remove it. A web page can still try to trick an AI, so think before you share a tab where you're signed in.
 
 ## Perch, the home screen
+
+![Perch's home screen](docs/perch-home.png)
 
 - **Home:** your apps and games, open windows to switch between, and how busy the computer is.
 - **Search:** start typing to open any app, window or page, or to search the web.

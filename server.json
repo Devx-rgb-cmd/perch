@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Devx-rgb-cmd/skimmer",
+  "title": "Skimmer",
+  "description": "A Windows web browser you share with your AI. It asks you before the AI uses a new site.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/Devx-rgb-cmd/perch",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Devx-rgb-cmd/perch/releases/download/v1.0.0/skimmer.mcpb",
+      "fileSha256": "1dbfa43baebe5c087a2d7d7b081647fb2468795b1701da3404a45ac2dbeb3785",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
