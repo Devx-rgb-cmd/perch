@@ -125,6 +125,7 @@ func main() {
 	}); err != nil {
 		stop(err)
 	}
+	p.w.Want = loadHome().Screen
 	p.w.Show(false)
 	if !*windowed {
 		p.w.Fullscreen(true)
@@ -186,6 +187,21 @@ func message(s string) {
 			home.Key = m.S
 			writeHome()
 			useKey(m.S)
+		}
+	case "screens":
+		sendScreens()
+	case "screen":
+		if p.items != nil { // the saved choices have been read
+			home.Screen = m.S
+			writeHome()
+			win.Do(func() {
+				p.w.On(m.S)
+				if m.S != "" && !p.w.Full {
+					p.w.Fullscreen(true)
+					p.v.Send(jm{"t": "full", "on": true})
+				}
+				sendScreens()
+			})
 		}
 	case "media":
 		if k := music[m.S]; k != 0 {
@@ -340,6 +356,10 @@ func message(s string) {
 // sendPicture gives the page its background. picked is true when the person just chose it.
 func sendPicture(picked bool) {
 	send(jm{"t": "lookpic", "src": look.Picture("perch"), "picked": picked})
+}
+
+func sendScreens() {
+	p.v.Send(jm{"t": "screens", "list": win.Screens(), "want": p.w.Want})
 }
 
 func newLook(s string) {
@@ -613,6 +633,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	send(jm{"t": "find", "s": ""})
 	b.WriteString(homeTest(shot))
 	b.WriteString(keysTest(shot))
+	b.WriteString(screenTest(shot))
 	b.WriteString(lookTest(shot))
 	for i, x := range []string{"usage", "activity", "chat", "notes"} {
 		send(jm{"t": "go", "s": x})

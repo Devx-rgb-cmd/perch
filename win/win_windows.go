@@ -31,8 +31,9 @@ var (
 )
 
 const (
-	wmApp  = 0x8000
-	wmWake = wmApp + 7
+	wmApp   = 0x8000
+	wmWake  = wmApp + 7
+	wmCover = wmApp + 8
 )
 
 type Rect struct{ X, Y, W, H int }
@@ -63,6 +64,7 @@ type Window struct {
 	OnCopy     func(kind uintptr, data string)
 	OnHotkey   func(id int)
 	Full       bool
+	Want       string // the monitor to fill
 	before     windows.Rect
 	wasMax     bool
 	MinW, MinH int
@@ -139,6 +141,18 @@ func proc(h windows.HWND, m uint32, w, l uintptr) uintptr {
 	case 0x02E0: // WM_DPICHANGED
 		r := (*windows.Rect)(*(*unsafe.Pointer)(unsafe.Pointer(&l)))
 		pMove.Call(uintptr(h), 0, uintptr(r.Left), uintptr(r.Top), uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 0x14)
+		if x.Full { // Windows suggests a size for a window, which would leave a gap around the edge
+			x.cover()
+		}
+		return 0
+	case 0x007E: // WM_DISPLAYCHANGE: a monitor was plugged in, unplugged or changed
+		if x.Full {
+			pPost.Call(uintptr(h), wmCover, 0, 0) // after Windows has moved everything
+		}
+	case wmCover:
+		if x.Full {
+			x.cover()
+		}
 		return 0
 	case 0x0024: // WM_GETMINMAXINFO
 		if x.MinW > 0 {
@@ -299,16 +313,8 @@ func (x *Window) Fullscreen(b bool) {
 	if b {
 		x.wasMax = x.Maximized()
 		pWRect.Call(uintptr(x.H), uintptr(unsafe.Pointer(&x.before)))
-		var mi struct {
-			Size      uint32
-			Mon, Work windows.Rect
-			Flags     uint32
-		}
-		mi.Size = uint32(unsafe.Sizeof(mi))
-		m, _, _ := pMon.Call(uintptr(x.H), 2)
-		pMonInfo.Call(m, uintptr(unsafe.Pointer(&mi)))
 		set.Call(uintptr(x.H), idx, st&^0x00CF0000|0x80000000)
-		pMove.Call(uintptr(x.H), 0, uintptr(mi.Mon.Left), uintptr(mi.Mon.Top), uintptr(mi.Mon.Right-mi.Mon.Left), uintptr(mi.Mon.Bottom-mi.Mon.Top), 0x60)
+		x.cover()
 		return
 	}
 	set.Call(uintptr(x.H), idx, st&^0x80000000|0x00CF0000)

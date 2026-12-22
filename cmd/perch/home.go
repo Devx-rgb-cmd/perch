@@ -14,11 +14,12 @@ import (
 
 // Perch finds apps by itself. This is what the person changed about which of them show on Home, and in what order.
 type homePick struct {
-	Order []string  `json:"order"`
-	Hide  []string  `json:"hide"`
-	Add   []string  `json:"add"`
-	Extra []Program `json:"extra"` // programs picked by hand
-	Key   string    `json:"key"`   // the shortcut that brings Perch up
+	Order  []string  `json:"order"`
+	Hide   []string  `json:"hide"`
+	Add    []string  `json:"add"`
+	Extra  []Program `json:"extra"`  // programs picked by hand
+	Key    string    `json:"key"`    // the shortcut that brings Perch up
+	Screen string    `json:"screen"` // the monitor Perch fills
 }
 
 type Program struct {
@@ -76,7 +77,7 @@ func without(l []string, k string) []string {
 func homeAct(op string, id, to int) {
 	i := slices.IndexFunc(p.items, func(a AppItem) bool { return a.ID == id })
 	if op == "reset" {
-		home = homePick{Extra: home.Extra, Key: home.Key}
+		home = homePick{Extra: home.Extra, Key: home.Key, Screen: home.Screen}
 	} else if i < 0 {
 		return
 	} else {
