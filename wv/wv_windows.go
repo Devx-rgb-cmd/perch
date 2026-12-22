@@ -324,6 +324,37 @@ func (v *View) OnReady(fn func()) {
 	}), uintptr(unsafe.Pointer(tok)))
 }
 
+// OnSound runs when the page starts or stops making sound.
+func (v *View) OnSound(fn func()) {
+	if w := query(v.wv, IID__8); w != nil {
+		call(w, vAddIsDocumentPlayingAudioChanged, on(func(_, _ uintptr) {
+			if !v.closed {
+				fn()
+			}
+		}), uintptr(unsafe.Pointer(new(int64))))
+	}
+}
+func (v *View) Mute(b bool) {
+	if w := query(v.wv, IID__8); w != nil {
+		call(w, vPutIsMuted, b2i(b))
+	}
+}
+func (v *View) Muted() bool {
+	w := query(v.wv, IID__8)
+	return w != nil && getI32(w, vGetIsMuted) != 0
+}
+
+// OnZoom runs when the size of the page changes, also when the person did it with the mouse wheel.
+func (v *View) OnZoom(fn func(float64)) {
+	call(v.ctl, cAddZoomFactorChanged, on(func(_, _ uintptr) {
+		if !v.closed {
+			f := new(float64)
+			call(v.ctl, cGetZoomFactor, uintptr(unsafe.Pointer(f)))
+			fn(*f)
+		}
+	}), uintptr(unsafe.Pointer(new(int64))))
+}
+
 // Playing is whether the page is making sound.
 func (v *View) Playing() bool {
 	w := query(v.wv, IID__8)

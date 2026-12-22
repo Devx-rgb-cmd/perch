@@ -339,6 +339,28 @@ func selfTest() {
 	yours := false
 	on(func() { yours = app.active != nil && !app.active.ai })
 	check("Close AI tabs leaves yours", ai2 == 0 && mine2 == mine0 && yours, fmt.Sprintf("AI %d, yours %d", ai2, mine2))
+	tabTest(check, base)
+	on(func() {
+		app.open(base+"/two", false)
+		app.open(base, false)
+	})
+	time.Sleep(500 * time.Millisecond)
+	on(func() {
+		for i, t := range app.tabs {
+			if i < 2 {
+				t.pinned = true
+			}
+		}
+		app.state()
+		app.shell.Run(`document.querySelectorAll('.tab')[2].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:120,clientY:20}))`, func(string, error) {})
+	})
+	shot("skimmer-8-tab-menu")
+	on(func() {
+		for _, t := range app.tabs {
+			t.pinned = false
+		}
+		app.shell.Run("closeMenu()", func(string, error) {})
+	})
 }
 
 func firstLines(s string, n int) string {

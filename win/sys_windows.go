@@ -25,6 +25,8 @@ type Stats struct {
 	Charging bool    `json:"charging"`
 	DiskAll  uint64  `json:"diskAll"`
 	Drive    string  `json:"drive"`
+	Volume   int     `json:"volume"` // -1 when there's nothing to play sound on
+	Muted    bool    `json:"muted"`
 	Down, Up float64
 }
 
@@ -64,6 +66,7 @@ func ReadStats() Stats {
 	if b.Pct > 100 || b.Flag&128 != 0 {
 		s.Battery = -1
 	}
+	s.Volume, s.Muted = Volume()
 	return s
 }
 

@@ -28,6 +28,7 @@ type AppItem struct {
 	Name string `json:"name"`
 	Kind string `json:"kind"` // game, app or tool, or more for the rest of the Start menu
 	Icon string `json:"icon"`
+	Home bool   `json:"home"` // shows on the home screen
 	path string
 	args string
 }
@@ -158,8 +159,9 @@ func message(s string) {
 		go feed()
 		go feedWins()
 		go func() {
-			items := findApps()
-			win.Do(func() { p.items = items; p.v.Send(jm{"t": "apps", "list": items}) })
+			h := loadHome()
+			items := arrange(withExtras(findApps(), h), h)
+			win.Do(func() { home, p.items = h, items; p.v.Send(jm{"t": "apps", "list": items}) })
 		}()
 		if testing != "" {
 			go selfTest()
@@ -171,6 +173,22 @@ func message(s string) {
 					p.v.Send(jm{"t": "say", "s": a.Name + " didn't open: " + err.Error()})
 				}
 			}
+		}
+	case "home":
+		homeAct(m.S, m.ID, m.X)
+	case "program":
+		win.Do(addProgram)
+	case "volume":
+		go win.SetVolume(m.ID)
+	case "mute":
+		go win.Mute(m.On)
+	case "power":
+		if testing == "" {
+			go func() {
+				if err := win.Power(m.S); err != nil {
+					send(jm{"t": "say", "s": "Windows said no: " + err.Error()})
+				}
+			}()
 		}
 	case "icon": // icons for the rest of the Start menu are only fetched when they show up in a search
 		for _, a := range p.items {
@@ -576,6 +594,7 @@ func pageTest(out *strings.Builder, shot func(string), more chan string) {
 	shot("perch-1-small")
 	win.Do(func() { p.w.Fullscreen(true) })
 	send(jm{"t": "find", "s": ""})
+	b.WriteString(homeTest(shot))
 	b.WriteString(lookTest(shot))
 	for i, x := range []string{"usage", "activity", "chat", "notes"} {
 		send(jm{"t": "go", "s": x})

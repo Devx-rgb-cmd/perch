@@ -26,13 +26,15 @@ type Visit struct {
 
 // Store is everything Skimmer remembers. It is one file on this computer.
 type Store struct {
-	Search  string            `json:"search"`
-	Access  string            `json:"access"` // ask, on or off
-	Block   bool              `json:"block"`
-	Sites   map[string]string `json:"sites"`
-	Marks   []Mark            `json:"marks"`
-	History []Visit           `json:"history"`
-	Open    []string          `json:"open"`
+	Search  string             `json:"search"`
+	Access  string             `json:"access"` // ask, on or off
+	Block   bool               `json:"block"`
+	Sites   map[string]string  `json:"sites"`
+	Marks   []Mark             `json:"marks"`
+	History []Visit            `json:"history"`
+	Open    []string           `json:"open,omitempty"` // tabs, as version 1.2 and older kept them
+	Tabs    []Saved            `json:"tabs"`
+	Zooms   map[string]float64 `json:"zooms"`
 	l       sync.Mutex
 	dirty   bool
 }

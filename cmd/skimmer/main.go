@@ -4,6 +4,7 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -23,28 +24,31 @@ import (
 const class = "SkimmerWindow"
 
 type Tab struct {
-	id      int
-	host    windows.HWND
-	v       *wv.View
-	url     string
-	title   string
-	icon    string
-	want    string
-	loading bool
-	ai      bool // opened by an AI, in its own profile with none of your sign-ins
-	shared  bool // yours, and you let the AI use it
-	asleep  bool
-	crashed bool
-	used    time.Time
-	aiUsed  time.Time
-	zoom    float64
-	onDone  []waiter
-	onReady []waiter
-	load    uint64 // the page load going on now
-	loads   int    // how many there have been
-	private bool   // leaves nothing behind when it closes
-	images  bool
-	low     bool
+	id       int
+	host     windows.HWND
+	v        *wv.View
+	url      string
+	title    string
+	icon     string
+	want     string
+	loading  bool
+	ai       bool // opened by an AI, in its own profile with none of your sign-ins
+	shared   bool // yours, and you let the AI use it
+	asleep   bool
+	crashed  bool
+	used     time.Time
+	aiUsed   time.Time
+	zoom     float64
+	onDone   []waiter
+	onReady  []waiter
+	load     uint64 // the page load going on now
+	loads    int    // how many there have been
+	private  bool   // leaves nothing behind when it closes
+	images   bool
+	low      bool
+	pinned   bool
+	muted    bool
+	zoomHost string // the site that zoom was set for
 }
 
 type waiter struct {
@@ -98,6 +102,7 @@ type App struct {
 	born   time.Time
 	speed  map[string]int64
 	closed []string
+	back   bool // last time's tabs are open again
 }
 
 var app *App
@@ -145,14 +150,7 @@ func main() {
 		}
 	}
 	a.w.OnClose = func() bool {
-		a.st.edit(func() {
-			a.st.Open = nil
-			for _, t := range a.tabs {
-				if t.kept() && t.url != "" {
-					a.st.Open = append(a.st.Open, t.url)
-				}
-			}
-		})
+		a.remember()
 		a.st.save()
 		return true
 	}
@@ -191,7 +189,7 @@ func main() {
 	go serveAI()
 	go func() {
 		for range time.Tick(20 * time.Second) {
-			win.Do(a.tidy)
+			win.Do(func() { a.tidy(); a.remember() })
 			a.st.save()
 		}
 	}()
@@ -265,11 +263,11 @@ func (a *App) state() {
 	}
 	var ts []jm
 	for _, t := range a.tabs {
-		ts = append(ts, jm{"id": t.id, "title": t.title, "url": t.url, "icon": t.icon, "loading": t.loading, "ai": t.ai, "shared": t.shared, "asleep": t.asleep, "busy": time.Since(t.aiUsed) < 4*time.Second, "crashed": t.crashed, "private": t.private})
+		ts = append(ts, jm{"id": t.id, "title": t.title, "url": t.url, "icon": t.icon, "loading": t.loading, "ai": t.ai, "shared": t.shared, "asleep": t.asleep, "busy": time.Since(t.aiUsed) < 4*time.Second, "crashed": t.crashed, "private": t.private, "pinned": t.pinned, "muted": t.muted, "sound": t.v != nil && t.v.Playing()})
 	}
 	m := jm{"t": "state", "tabs": ts, "active": 0, "max": a.w.Maximized(), "cover": a.cover, "access": a.st.Access, "block": a.st.Block, "search": a.st.Search, "marks": a.st.Marks[:min(len(a.st.Marks), 7)], "saved": len(a.st.Marks), "sites": a.st.Sites, "who": a.who, "connected": time.Since(a.whoAt) < 10*time.Minute && a.who != ""}
 	if t := a.active; t != nil {
-		m["active"], m["marked"] = t.id, a.st.marked(t.url)
+		m["active"], m["marked"], m["zoom"] = t.id, a.st.marked(t.url), math.Round(t.zoom*100)
 		if t.v != nil {
 			m["back"], m["fwd"] = t.v.CanBack(), t.v.CanForward()
 		}
@@ -376,6 +374,7 @@ func (a *App) applyBlock(t *Tab, then func()) {
 func (a *App) wire(t *Tab) {
 	v := t.v
 	v.Accel = a.key
+	a.wireMore(t)
 	v.OnTitle(func(s string) {
 		t.title = s
 		if t.kept() {
@@ -386,6 +385,7 @@ func (a *App) wire(t *Tab) {
 	v.OnSource(func(u string) {
 		if u != "about:blank" {
 			t.url = u
+			a.zoomFor(t)
 		}
 		a.layout()
 		a.state()
@@ -431,7 +431,8 @@ func (a *App) wire(t *Tab) {
 		}
 		n := a.newTab(t.ai)
 		n.aiUsed, n.url, n.images, n.private = t.aiUsed, u, t.images, t.private
-		if !t.ai || a.active == t {
+		a.beside(n, t)
+		if (!t.ai || a.active == t) && (!held(0x11) || held(0x10)) { // Ctrl and a click opens it without going there
 			a.active, a.cover = n, ""
 		}
 		a.need(n, func() { a.applyBlock(n, func() { give(n.v) }); a.layout(); a.state() })
@@ -562,6 +563,7 @@ func (a *App) park(t *Tab) {
 	t.v.Close()
 	win.Destroy(t.host)
 	t.v, t.host, t.low, t.zoom, t.onDone, t.onReady = nil, 0, false, 1, nil, nil
+	t.zoomHost = ""
 }
 
 // tidy closes AI tabs nobody has used for half an hour, and puts pages you haven't looked at for five minutes to sleep.
@@ -658,15 +660,7 @@ func (a *App) key(k uint32) bool {
 		win.Do(func() { a.pick(n) })
 	case k == 0xBB, k == 0xBD, k == '0':
 		if t := a.active; t != nil && t.v != nil {
-			switch k {
-			case 0xBB:
-				t.zoom = min(t.zoom+0.1, 4)
-			case 0xBD:
-				t.zoom = max(t.zoom-0.1, 0.3)
-			default:
-				t.zoom = 1
-			}
-			t.v.Zoom(t.zoom)
+			do(jm{"t": "zoom", "id": map[uint32]int{0xBB: 1, 0xBD: -1}[k]})
 		}
 	default:
 		return false
@@ -677,7 +671,7 @@ func (a *App) key(k uint32) bool {
 func (a *App) message(s string) {
 	var m struct {
 		T, S, URL, Title string
-		ID               int
+		ID, To           int
 		Top, Right       float64
 		Pops             []win.Rect
 		On               bool
@@ -704,10 +698,7 @@ func (a *App) message(s string) {
 		})
 		if len(a.tabs) == 0 {
 			if testing == "" {
-				for _, u := range a.st.Open {
-					n := a.newTab(false)
-					n.url, n.title = u, hostOf(u)
-				}
+				a.bringBack()
 			}
 			if u := flag.Arg(0); u != "" {
 				a.open(u, true)
@@ -825,6 +816,25 @@ func (a *App) message(s string) {
 		}
 	case "closeai":
 		a.closeAI()
+	case "tab":
+		if x := a.find(m.ID); x != nil {
+			a.tabDo(m.S, x)
+		}
+	case "move":
+		if x := a.find(m.ID); x != nil {
+			a.place(x, m.To)
+			a.state()
+		}
+	case "zoom":
+		if t != nil && m.ID == 0 {
+			a.setZoom(t, 1)
+		} else if t != nil {
+			a.setZoom(t, t.zoom+0.1*float64(m.ID))
+		}
+	case "print":
+		if t != nil && t.v != nil && t.url != "" && a.cover == "" {
+			t.v.Run("window.print()", func(string, error) {})
+		}
 	case "reopen":
 		if n := len(a.closed); n > 0 {
 			u := a.closed[n-1]
