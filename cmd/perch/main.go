@@ -690,9 +690,14 @@ func pluginTest() string {
 		}
 	}
 	fmt.Fprintf(&b, "plugins: %d installed, %d of them mods, %d with no description, %d to browse, in %d ms\n", len(mine), mods, bare, len(offers), time.Since(t0).Milliseconds())
-	l, n := searchOffers("frontend design", "", 0)
-	fmt.Fprintf(&b, "%s  finds a plugin by name: %d found\n", verdict(len(l) > 0 && l[0].Name == "frontend-design"), n)
-	_, n = searchOffers("zzqqxx", "", 0)
+	if len(offers) == 0 { // everything there is may be installed already
+		b.WriteString("SKIP  finds a plugin by name: none to browse\n")
+	} else {
+		want := offers[len(offers)/2].Name // one that is really on offer, typed the way a person would
+		l, n := searchOffers(strings.ReplaceAll(want, "-", " "), "", 0)
+		fmt.Fprintf(&b, "%s  finds a plugin by name: %q, %d found\n", verdict(len(l) > 0 && strings.EqualFold(l[0].Name, want)), want, n)
+	}
+	_, n := searchOffers("zzqqxx", "", 0)
 	fmt.Fprintf(&b, "%s  finds nothing for nonsense\n", verdict(n == 0))
 	err := changePlugin("install", "--help")
 	fmt.Fprintf(&b, "%s  won't install a name it didn't list: %v\n", verdict(err != nil), err)
