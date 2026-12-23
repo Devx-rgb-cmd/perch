@@ -36,7 +36,7 @@
     if (t === 'TEXTAREA' || n.isContentEditable && !n.parentElement?.isContentEditable) { add(n, 'text area', labelOf(n)); if (t === 'TEXTAREA') return; }
     if (t === 'SELECT') { add(n, `menu set to "${n.selectedOptions[0]?.text || ''}" with choices ${[...n.options].slice(0, 25).map(o => o.text.trim()).join(' | ')}`, labelOf(n)); return; }
     if (t === 'A' && n.href) { const x = name(n); if (x) add(n, 'link' + state(n), x); return; }
-    if (t === 'BUTTON' || t === 'SUMMARY' || /^(button|link|tab|menuitem|checkbox|switch|option|combobox)$/.test(role || '')) { add(n, 'button' + state(n), name(n)); return; }
+    if (t === 'BUTTON' || t === 'SUMMARY' || /^(button|link|tab|menuitem|menuitemradio|menuitemcheckbox|checkbox|radio|switch|option|combobox)$/.test(role || '')) { add(n, 'button' + state(n), name(n)); return; }
     if (t === 'IMG') { if (n.alt?.trim()) line += ` (picture: ${n.alt.trim().slice(0, 100)}) `; return; }
     if (t === 'TD' || t === 'TH') line += ' | ';
     for (const c of (n.shadowRoot || n).childNodes) walk(c);
